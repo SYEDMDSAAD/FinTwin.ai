@@ -132,11 +132,14 @@ public class AnomalyService {
 
     @PreAuthorize("hasAuthority('READ_OWN_TRANSACTIONS')")
     public List<AnomalyDTO> detectAnomalies() {
-
         String email = SecurityUtils.getCurrentUserEmail();
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new NotFoundException("User not found"));
+        return detectFor(user);
+    }
 
+    /** The same checks for a given user — for the watch agent, which runs without a login. */
+    public List<AnomalyDTO> detectFor(User user) {
         Set<String> dismissed = dismissedRepository.findByUser(user).stream()
                 .map(p -> p.getAnomalyType() + "|" + (p.getMerchant() != null ? p.getMerchant() : ""))
                 .collect(Collectors.toSet());
@@ -228,6 +231,11 @@ public class AnomalyService {
         for (Transaction t : expenses) {
             double amt = Math.abs(t.getAmount());
             if (globalAvg == 0 || amt < 1000) continue;
+            // Rent, EMIs, bills and investments are big by design: being larger
+            // than the average payment isn't unusual for them. (A bill far above
+            // its own usual amount is still caught as a merchant spike above.)
+            if (com.fintwin.util.PlanDraftMath.isFixedCost(t.getCategory())
+                    || "Investments".equalsIgnoreCase(t.getCategory())) continue;
             double ratio = amt / globalAvg;
             if (ratio < 5.0) continue;
 

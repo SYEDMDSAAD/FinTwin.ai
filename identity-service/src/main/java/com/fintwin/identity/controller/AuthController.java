@@ -34,6 +34,12 @@ public class AuthController {
         return ResponseEntity.ok(authService.googleLogin(req.getCredential()));
     }
 
+    /** Sign in with Apple (iPhone app): { "identityToken": "...", "fullName": "Asha Rao" (first time only) }. */
+    @PostMapping("/apple")
+    public ResponseEntity<?> appleLogin(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(authService.appleLogin(body.get("identityToken"), body.get("fullName")));
+    }
+
     // Completes 2FA flow: exchanges (tempToken + TOTP code) for real access+refresh tokens
     @PostMapping("/2fa/login")
     public ResponseEntity<?> twoFactorLogin(@RequestBody Map<String, String> body) {
