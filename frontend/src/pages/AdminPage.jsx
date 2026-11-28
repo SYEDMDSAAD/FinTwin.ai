@@ -10,7 +10,8 @@ import {
   ChevronRight, X, AlertTriangle, CheckCircle, XCircle,
   ArrowUpRight, Clock, Cpu, Database,
   ShieldAlert, MessageSquare, Ban, Send, AlertOctagon,
-  Unlock, BarChart2, Zap, Server, Wifi, MessageCircle, Rocket, MessageSquareHeart, Tags } from "lucide-react";
+  Unlock, BarChart2, Zap, Server, Wifi, MessageCircle, Rocket, MessageSquareHeart, Tags, Bot,
+} from "lucide-react";
 import AdminIpos from "../components/admin/AdminIpos";
 import AdminFeedback from "../components/admin/AdminFeedback";
 import AdminCategorization from "../components/admin/AdminCategorization";
@@ -20,6 +21,8 @@ import AdminImportFormats from "../components/admin/AdminImportFormats";
 import AdminTrainingExport from "../components/admin/AdminTrainingExport";
 import AdminAiUsage from "../components/admin/AdminAiUsage";
 import AdminGrowth from "../components/admin/AdminGrowth";
+import AdminAgents from "../components/admin/AdminAgents";
+import AdminBriefing from "../components/admin/AdminBriefing";
 import {
   AreaChart, Area, XAxis, YAxis,
   CartesianGrid, Tooltip, ResponsiveContainer,
@@ -96,6 +99,7 @@ const G = `
 
 const NAV = [
   { id: "overview",    label: "Overview",        icon: LayoutDashboard },
+  { id: "agents",      label: "AI Agents",        icon: Bot },
   { id: "growth",      label: "Growth",           icon: TrendingUp },
   { id: "users",       label: "Users",            icon: Users },
   { id: "audit",       label: "Audit Logs",       icon: FileText },
@@ -126,7 +130,7 @@ const ChartTip = ({ active, payload, label }) => {
 
 // ─── Overview Section ─────────────────────────────────────────────────────────
 
-function OverviewSection({ stats, signups, adoption, loading }) {
+function OverviewSection({ stats, signups, adoption, loading, onOpenTab }) {
   const statCards = [
     { label:"Total Users",     value:stats?.totalUsers,       color:"var(--info)", icon:<Users size={16}/> },
     { label:"Active Users",    value:stats?.activeUsers,      color:"var(--good)", icon:<UserCheck size={16}/> },
@@ -135,14 +139,17 @@ function OverviewSection({ stats, signups, adoption, loading }) {
   ];
 
   const total = adoption?.total || 1;
+  // The real path: sign up → finish onboarding → add data → come back
   const adoptionBars = [
-    { label:"Onboarding done",  value:adoption?.onboardingCompleted || 0, color:"var(--accent)" },
-    { label:"Bank connected",   value:adoption?.bankConnected || 0,       color:"var(--info)" },
-    { label:"2FA enabled",      value:adoption?.twoFactorEnabled || 0,    color:"var(--good)" },
+    { label:"Onboarding done",    value:adoption?.onboardingCompleted || 0, color:"var(--accent)" },
+    { label:"Added data",         value:adoption?.addedData || 0,           color:"var(--info)" },
+    { label:"Active this week",   value:adoption?.activeThisWeek || 0,      color:"var(--good)" },
+    { label:"2FA enabled",        value:adoption?.twoFactorEnabled || 0,    color:"var(--warn)" },
   ];
 
   return (
     <div className="fade-in">
+      <AdminBriefing onOpenTab={onOpenTab}/>
       <div className="grid4">
         {statCards.map(s => (
           <div key={s.label} className="stat-card">
@@ -1590,7 +1597,8 @@ export default function AdminPage() {
           </div>
 
           <div className="content">
-            {tab === "overview"   && <OverviewSection stats={stats} signups={signups} adoption={adoption} loading={overviewLoading}/>}
+            {tab === "overview"   && <OverviewSection stats={stats} signups={signups} adoption={adoption} loading={overviewLoading} onOpenTab={setTab}/>}
+            {tab === "agents"     && <AdminAgents/>}
             {tab === "users"      && <UsersSection user={user} onUserClick={setSelectedUserId}/>}
             {tab === "audit"      && <AuditSection/>}
             {tab === "monitoring" && <MonitoringSection/>}

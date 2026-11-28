@@ -78,7 +78,7 @@ class NotificationBudgetAlertTest {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
         var alerts = budgetAlerts(food(), List.of(tx(today.withDayOfMonth(1), -10_700)));
         assertThat(alerts).hasSize(1);
-        assertThat(alerts.get(0)).contains("exceeded").contains("1,700");
+        assertThat(alerts.get(0)).contains("over its").contains("1,700");
     }
 
     @Test

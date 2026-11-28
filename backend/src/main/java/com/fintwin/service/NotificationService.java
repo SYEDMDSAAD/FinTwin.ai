@@ -89,15 +89,15 @@ public class NotificationService {
 
             if (overshoot > 0) {
                 notifications.add(new NotificationDTO("danger",
-                        budget.getCategory() + " budget exceeded — ₹" + fmt(overshoot)
-                        + " over the ₹" + fmt(Math.round(budget.getLimitAmount()))
-                        + " limit (" + Math.round(pct) + "% used). Review and cut back immediately."
+                        budget.getCategory() + " is ₹" + fmt(overshoot) + " over its ₹"
+                        + fmt(Math.round(budget.getLimitAmount())) + " budget this month (" + Math.round(pct)
+                        + "% used). Spend Guard can hold the next one for a second look."
                 ));
             } else if (pct >= 80) {
                 long remaining = Math.round(budget.getLimitAmount() - spent);
                 notifications.add(new NotificationDTO("warning",
-                        budget.getCategory() + " is at " + Math.round(pct) + "% of budget — "
-                        + "₹" + fmt(remaining) + " remaining. Slow down spending to stay within limit."
+                        budget.getCategory() + ": ₹" + fmt(remaining) + " left of the ₹"
+                        + fmt(Math.round(budget.getLimitAmount())) + " budget this month (" + Math.round(pct) + "% used)."
                 ));
             }
         }
@@ -162,9 +162,9 @@ public class NotificationService {
         if (income > 0 && expenses > income * 0.85) {
             double expPct = expenses / income * 100;
             notifications.add(new NotificationDTO("danger",
-                    "Expenses are " + Math.round(expPct) + "% of income over 3 months — "
-                    + "₹" + fmt(Math.round(expenses / 3.0)) + "/month on average. "
-                    + "Identify and freeze your two highest non-essential categories."
+                    "Over the last 3 months you spent " + Math.round(expPct) + "% of what came in (₹"
+                    + fmt(Math.round(expenses / 3.0)) + " a month on average), so little was left to save."
+                    + " Budgets shows where it went."
             ));
         }
 

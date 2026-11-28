@@ -287,6 +287,9 @@ public class AdminUserService {
         result.put("twoFactorEnabled", twoFa);
         result.put("onboardingCompleted", onboarded);
         result.put("bankConnected", bankUsers);
+        Object[] path = userRepository.countRealPathStats(LocalDateTime.now().minusDays(7)).get(0);
+        result.put("addedData", ((Number) path[0]).longValue());
+        result.put("activeThisWeek", ((Number) path[1]).longValue());
         return result;
     }
 
