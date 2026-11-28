@@ -127,4 +127,7 @@ def suggest(payees: list[str]) -> dict:
             result[payee] = category if name else None
             sure[payee] = bool(name) and is_sure
 
-    return {"suggestions": result, "sure": sure, "complete": complete, "answeredLocally": len(local)}
+    out = {"suggestions": result, "sure": sure, "complete": complete}
+    if local:
+        out["answeredLocally"] = len(local)   # by FinTwin's own classifier
+    return out
