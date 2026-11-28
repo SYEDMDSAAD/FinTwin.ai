@@ -11,7 +11,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Runs the sorting agent, then the watch agent (categories feed its checks),
- * once an import's new transactions are committed.
+ * then the contributions agent (matches goal instalments to debits), once an
+ * import's new transactions are committed.
  *
  * Synchronous on purpose: Cloud Run only gives an instance CPU while a request
  * is open, so work left running after the response may never finish. The
@@ -26,6 +27,8 @@ public class ImportAgents {
     private final WatchAgent watch;
     private final AlertImporter caches;
     private final TransactionTemplate reads;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.fintwin.service.GoalContributionService contributions;
 
     public ImportAgents(UserRepository users, SortingAgent sorting, WatchAgent watch, AlertImporter caches,
                         PlatformTransactionManager txManager) {
@@ -45,5 +48,7 @@ public class ImportAgents {
         SortingAgent.Result sorted = sorting.run(user);
         if (sorted.payments() > 0) caches.evictUserCaches(user);
         watch.run(user);
+        // Contributions agent: this import may hold this month's goal instalment
+        if (contributions != null) contributions.runAgent(user);
     }
 }

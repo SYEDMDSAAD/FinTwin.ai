@@ -32,6 +32,7 @@ import java.util.*;
  *  - subscription: a renewal in the next three days, or a price rise
  *  - goal:         on salary day, how much to set aside for a goal that's behind
  *  - SIP:          a monthly SIP instalment that didn't leave the bank
+ *  - contribution: a goal's monthly contribution FinTwin couldn't find: paid another way, or skipped?
  *  - tax:          in February and March, long-term gains that could still be booked tax-free
  *  - wishlist:     an item whose 48-hour wait in Spend Guard is over: still want it?
  *  - step-up:      a salary above the usual, and the SIP rise that keeps the same share invested
@@ -57,6 +58,7 @@ public class NudgeAgents {
     @Autowired(required = false) private com.fintwin.repository.SipPlanRepository sips;
     @Autowired(required = false) @Lazy private com.fintwin.service.PortfolioHealthService portfolioHealth;
     @Autowired(required = false) @Lazy private com.fintwin.service.TwinService twins;
+    @Autowired(required = false) @Lazy private com.fintwin.service.GoalContributionService contributions;
 
     public List<NotificationDTO> all(User user, List<Transaction> lastThreeMonths, LocalDate today, boolean hasBudgets) {
         List<NotificationDTO> out = new ArrayList<>();
@@ -83,6 +85,13 @@ public class NudgeAgents {
             if (sips != null) out.addAll(sipNudges(sips.findByUserOrderByCreatedAtAsc(user), lastThreeMonths, today));
         } catch (RuntimeException e) { log.debug("SIP nudge skipped: {}", e.getClass().getSimpleName()); }
         try {
+            if (contributions != null) {
+                contributions.runAgent(user);
+                NotificationDTO c = contributionNudge(contributions.toAsk(user));
+                if (c != null) out.add(c);
+            }
+        } catch (RuntimeException e) { log.debug("contribution nudge skipped: {}", e.getClass().getSimpleName()); }
+        try {
             if (portfolioHealth != null && taxSeason(today)) {
                 NotificationDTO t = taxNudge(portfolioHealth.healthOf(user, today).tax());
                 if (t != null) out.add(t);
@@ -103,6 +112,18 @@ public class NudgeAgents {
             }
         } catch (RuntimeException e) { log.debug("step-up nudge skipped: {}", e.getClass().getSimpleName()); }
         return out;
+    }
+
+    // ── Contributions agent ─────────────────────────────────────────────────
+
+    /** The most recent goal instalment FinTwin couldn't find in the bank data. */
+    static NotificationDTO contributionNudge(List<com.fintwin.util.ContributionMath.Due> toAsk) {
+        if (toAsk == null || toAsk.isEmpty()) return null;
+        var d = toAsk.get(toAsk.size() - 1);
+        String more = toAsk.size() > 1 ? " (" + (toAsk.size() - 1) + " more waiting)" : "";
+        return new NotificationDTO("info", "FinTwin didn't find this month's " + rupees(d.plan().amount())
+                + " for '" + d.plan().goalTitle() + "' in your bank data" + more
+                + ". If it went out another way, mark it paid under Goals; or skip this month.");
     }
 
     // ── Wishlist check-in ───────────────────────────────────────────────────

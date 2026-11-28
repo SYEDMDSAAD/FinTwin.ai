@@ -20,6 +20,43 @@ public class FinancialGoalController {
     @Autowired
     private GoalPlannerService goalService;
 
+    @Autowired
+    private com.fintwin.service.GoalContributionService contributions;
+
+    // =====================================
+    // RECURRING CONTRIBUTIONS
+    // =====================================
+
+    /** Each goal's monthly contribution (plan or linked SIP) and its last three months. */
+    @GetMapping("/contributions")
+    public List<com.fintwin.service.GoalContributionService.GoalView> contributions() {
+        return contributions.overview();
+    }
+
+    /** { "amount": 5000, "day": 5, "payeeHint": "RD" } — creates or changes the plan. */
+    @PutMapping("/{id}/contribution")
+    public com.fintwin.service.GoalContributionService.GoalView setContribution(
+            @PathVariable Long id, @RequestBody Map<String, Object> body) {
+        if (!(body.get("amount") instanceof Number a)) throw new com.fintwin.exception.BadRequestException("amount is required");
+        if (!(body.get("day") instanceof Number d)) throw new com.fintwin.exception.BadRequestException("day is required");
+        Object hint = body.get("payeeHint");
+        return contributions.setPlan(id, a.doubleValue(), d.intValue(), hint == null ? null : hint.toString());
+    }
+
+    @DeleteMapping("/{id}/contribution")
+    public ResponseEntity<Void> stopContribution(@PathVariable Long id) {
+        contributions.stopPlan(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** { "answer": "paid" | "skip" | "undo" } for one month ("2026-11"). */
+    @PostMapping("/{id}/contribution/{month}")
+    public com.fintwin.service.GoalContributionService.GoalView answerContribution(
+            @PathVariable Long id, @PathVariable String month, @RequestBody Map<String, Object> body) {
+        Object a = body.get("answer");
+        return contributions.answer(id, month, a == null ? null : a.toString());
+    }
+
     // =====================================
     // CREATE GOAL
     // =====================================

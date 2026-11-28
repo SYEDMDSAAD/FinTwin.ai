@@ -1976,6 +1976,7 @@ function Dashboard() {
                         }
                         completeGoal={completeGoal}
                         topUpGoal={topUpGoal}
+                        refreshGoals={fetchGoals}
                     />
 
                 </>

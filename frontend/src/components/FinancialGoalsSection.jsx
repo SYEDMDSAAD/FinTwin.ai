@@ -4,6 +4,8 @@ import { parseGoalText } from "../utils/goalText";
 import { toast } from "react-hot-toast";
 import { Target, Pencil, Trash2, RefreshCw, Link, Trophy, ChevronDown, Plus, Check } from "lucide-react";
 import AIPlanCard from "./AIPlanCard";
+import GoalMonthly from "./GoalMonthly";
+import { fetchContributions } from "../services/goalContributions";
 import { Button, Badge, Progress, SectionHeader, EmptyState, cx } from "./ui";
 
 
@@ -50,7 +52,7 @@ function timeLeft(due) {
 
 const HEALTHY = ["Excellent", "On Track", "Good"];
 
-function FinancialGoalsSection({ goals, createGoal, updateGoal, deleteGoal, regenerateGoal, completeGoal, topUpGoal }) {
+function FinancialGoalsSection({ goals, createGoal, updateGoal, deleteGoal, regenerateGoal, completeGoal, topUpGoal, refreshGoals }) {
 
   // "Add money": which goal's box is open, and what's typed in it
   const [topUpId, setTopUpId] = useState(null);
@@ -107,6 +109,19 @@ function FinancialGoalsSection({ goals, createGoal, updateGoal, deleteGoal, rege
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+  };
+
+  // goalId -> its monthly contribution and the last three months
+  const [monthly, setMonthly] = useState({});
+  const goalIds = (goals || []).map((g) => g.id).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    fetchContributions().then((v) => { if (!cancelled) setMonthly(v); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [goalIds]);
+  const onMonthlyChanged = async () => {
+    try { setMonthly(await fetchContributions()); } catch { /* keep what's shown */ }
+    refreshGoals?.();
   };
 
   useEffect(() => {
@@ -402,8 +417,9 @@ function FinancialGoalsSection({ goals, createGoal, updateGoal, deleteGoal, rege
                     <AIPlanCard plan={goal.aiPlan} regenerating={loadingGoalId === goal.id} />
                   </div>
 
-                  {/* A SIP put towards this goal */}
+                  {/* A SIP put towards this goal, and the monthly contribution */}
                   <div className="px-4 pb-1">
+                    <GoalMonthly goal={goal} view={monthly[goal.id]} onChanged={onMonthlyChanged} />
                     {linked ? (
                       <div className="mb-3 p-3 rounded-control bg-surface-sunken">
                         <div className="flex items-start justify-between gap-3">

@@ -46,6 +46,10 @@ public class GoalPlannerService {
     @Autowired(required = false)
     private com.fintwin.repository.GoalEarmarkRepository earmarkRepository;
 
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private GoalContributionService contributions;
+
     @Value("${ai.service.url}")
     private String aiServiceUrl;
 
@@ -568,15 +572,34 @@ public class GoalPlannerService {
                 .findLatestThreeMonthsTransactions(
                         user.getId(), earliest.withDayOfMonth(1));
 
+        // Recurring contributions: a matched instalment goes to its goal first;
+        // one paid into an investment is added back (investing is saving, but
+        // the debit lowered the measured savings); one the user confirmed
+        // paying some way the bank data doesn't show counts on top.
+        com.fintwin.util.ContributionMath.Counted counted = contributionsFor(user);
+        Map<java.time.YearMonth, Double> net = new java.util.HashMap<>(
+                com.fintwin.util.TransactionMath.netSavingsByMonth(transactions));
+        counted.addBack().forEach((m, v) -> net.merge(m, v, Double::sum));
+
         Map<Long, Double> allocated = com.fintwin.util.GoalMath.allocateSavings(
                 goals,
-                com.fintwin.util.TransactionMath.netSavingsByMonth(transactions),
+                net,
                 java.time.YearMonth.now(),
-                earmarksFor(user)
+                com.fintwin.util.ContributionMath.merge(earmarksFor(user), counted.earmarks())
         );
 
         for (FinancialGoal goal : goals) {
-            applyProgress(goal, allocated.getOrDefault(goal.getId(), 0.0));
+            applyProgress(goal, allocated.getOrDefault(goal.getId(), 0.0)
+                    + counted.onTop().getOrDefault(goal.getId(), 0.0));
+        }
+    }
+
+    private com.fintwin.util.ContributionMath.Counted contributionsFor(User user) {
+        if (contributions == null || user.getId() == null) return com.fintwin.util.ContributionMath.Counted.NONE;
+        try {
+            return contributions.counted(user);
+        } catch (RuntimeException e) {
+            return com.fintwin.util.ContributionMath.Counted.NONE;   // progress still shows, without contributions
         }
     }
 

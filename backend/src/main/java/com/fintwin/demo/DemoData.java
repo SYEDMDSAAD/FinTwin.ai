@@ -149,6 +149,18 @@ final class DemoData {
                 budget("Entertainment", 2_000), budget("Transport", 4_000));
     }
 
+    /** ₹2,000 a month into the Emergency Fund: the "PPF deposit" debit on the 10th. */
+    com.fintwin.model.GoalContributionPlan contributionPlan(FinancialGoal goal) {
+        com.fintwin.model.GoalContributionPlan p = new com.fintwin.model.GoalContributionPlan();
+        p.setUser(user);
+        p.setGoal(goal);
+        p.setAmount(java.math.BigDecimal.valueOf(2_000));
+        p.setDayOfMonth(10);
+        p.setPayeeHint("PPF deposit");
+        p.setStartsOn(today.minusMonths(2).withDayOfMonth(1));
+        return p;
+    }
+
     List<FinancialGoal> goals(double monthlySavings) {
         return List.of(
                 goal("Emergency Fund", 200_000, 85_000, 12, 120, monthlySavings),

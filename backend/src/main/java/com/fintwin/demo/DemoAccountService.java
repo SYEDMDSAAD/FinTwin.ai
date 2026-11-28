@@ -78,6 +78,8 @@ public class DemoAccountService {
     // The agents' own output, so the demo shows them at work
     @Autowired(required = false) private AgentAlertRepository alerts;
     @Autowired(required = false) private SipPlanRepository sips;
+    @Autowired(required = false) private com.fintwin.repository.GoalContributionPlanRepository contributionPlans;
+    @Autowired(required = false) private com.fintwin.service.GoalContributionService contributions;
     @Autowired(required = false) private WatchAgent watch;
 
     public DemoAccountService(@Value("${demo.enabled:true}") boolean enabled,
@@ -171,8 +173,14 @@ public class DemoAccountService {
             liabilities.saveAll(data.liabilities());
             investments.saveAll(data.investments());
             policies.saveAll(data.insurance());
-            goals.saveAll(data.goals(monthlySavings(rows)));
+            List<com.fintwin.model.FinancialGoal> savedGoals = goals.saveAll(data.goals(monthlySavings(rows)));
             if (sips != null) sips.saveAll(data.sips());
+            // The PPF deposit on the 10th is the Emergency Fund's monthly contribution,
+            // so the contributions agent has an instalment to match
+            if (contributionPlans != null) {
+                savedGoals.stream().filter(g -> "Emergency Fund".equals(g.getTitle())).findFirst()
+                        .ifPresent(g -> contributionPlans.save(data.contributionPlan(g)));
+            }
             profiles.saveScoreSnapshot(user);
             if (alerts != null) {
                 long sorted = rows.stream().filter(t -> com.fintwin.util.Categorized.LLM_AUTO.equals(t.getCategorySource())).count();
@@ -183,6 +191,7 @@ public class DemoAccountService {
         });
         // After the commit: the watch agent reads in a transaction of its own
         if (watch != null) watch.run(demoUser());
+        if (contributions != null) contributions.runAgent(demoUser());
     }
 
     private User createUser() {
