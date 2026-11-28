@@ -262,8 +262,8 @@ def test_thin_keeps_the_last_point():
 def test_collections_keep_direct_growth_only_and_sort_by_three_year_return(monkeypatch):
     F = _data.Fund
     funds = {
-        "1": F("1", "A Nifty Index Fund - Direct Plan - Growth", "A", "Other Scheme - Index Funds", 10, "", ""),
-        "2": F("2", "B Nifty Index Fund - Regular Plan - Growth", "B", "Other Scheme - Index Funds", 10, "", ""),
+        "1": F("1", "A Nifty 50 Index Fund - Direct Plan - Growth", "A", "Other Scheme - Index Funds", 10, "", ""),
+        "2": F("2", "B Nifty 50 Index Fund - Regular Plan - Growth", "B", "Other Scheme - Index Funds", 10, "", ""),
         "3": F("3", "C Sensex Index Fund - Direct Plan - IDCW", "C", "Other Scheme - Index Funds", 10, "", ""),
         "4": F("4", "D Next 50 Index Fund - Direct Plan - Growth", "D", "Other Scheme - Index Funds", 10, "", ""),
     }
