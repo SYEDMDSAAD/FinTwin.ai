@@ -22,7 +22,51 @@ export const isIos = () => Capacitor.getPlatform() === "ios";
 export const nativeGoogleAvailable = () =>
     !isIos() || !!import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID;
 
-let googleReady = null;
+let socialReady = null;
+
+/* The sign-in plugin is set up once, with every provider this phone offers:
+   Google (when configured) and, on iPhone, Apple. */
+async function socialLogin() {
+    const { SocialLogin } = await import("@capgo/capacitor-social-login");
+    if (!socialReady) {
+        const providers = {};
+        if (nativeGoogleAvailable()) {
+            providers.google = {
+                webClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+                ...(isIos() ? {
+                    iOSClientId: import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID,
+                    iOSServerClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+                } : {}),
+                mode: "online",
+                skipAuthOnlyAuthorizationAfterSignIn: true,
+            };
+        }
+        // iPhone's own Apple sheet: no web redirect
+        if (isIos()) providers.apple = { redirectUrl: "" };
+        socialReady = SocialLogin.initialize(providers).catch((e) => { socialReady = null; throw e; });
+    }
+    await socialReady;
+    return SocialLogin;
+}
+
+/* Sign in with Apple: iPhone app only (Apple requires it next to Google there). */
+export const nativeAppleAvailable = () => isIos();
+
+/* Resolves to { identityToken, fullName } (the name only on the first sign-in,
+   when Apple shares it), or null when the person closes the sheet. */
+export async function nativeAppleSignIn() {
+    const SocialLogin = await socialLogin();
+    try {
+        const res = await SocialLogin.login({ provider: "apple", options: { scopes: ["name", "email"] } });
+        const r = res?.result;
+        if (!r?.idToken) return null;
+        const fullName = [r.profile?.givenName, r.profile?.familyName].filter(Boolean).join(" ");
+        return { identityToken: r.idToken, fullName };
+    } catch (e) {
+        if (/cancel|1001/i.test(String(e?.message || e))) return null;
+        throw e;
+    }
+}
 
 /* Google sign-in inside the phone apps. Google blocks its web sign-in in
    app WebViews, so the app uses the phone's own Google sign-in. On Android
@@ -31,21 +75,7 @@ let googleReady = null;
    (GOOGLE_IOS_CLIENT_ID). Resolves to the ID token, or null when the
    person closes the picker. */
 export async function nativeGoogleIdToken() {
-    const { SocialLogin } = await import("@capgo/capacitor-social-login");
-    if (!googleReady) {
-        googleReady = SocialLogin.initialize({
-            google: {
-                webClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-                ...(isIos() ? {
-                    iOSClientId: import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID,
-                    iOSServerClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-                } : {}),
-                mode: "online",
-                skipAuthOnlyAuthorizationAfterSignIn: true,
-            },
-        }).catch((e) => { googleReady = null; throw e; });
-    }
-    await googleReady;
+    const SocialLogin = await socialLogin();
     try {
         const res = await SocialLogin.login({ provider: "google", options: {} });
         return res?.result?.idToken || null;

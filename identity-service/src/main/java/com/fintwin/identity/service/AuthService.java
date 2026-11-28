@@ -42,6 +42,9 @@ public class AuthService {
     // it are accepted too. Empty until that client exists.
     @Value("${google.ios-client.id:}")
     private String googleIosClientId;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.fintwin.identity.security.AppleTokenVerifier appleTokenVerifier;
     @Value("${app.base-url:http://localhost:5173}")
     private String appBaseUrl;
 
@@ -205,43 +208,74 @@ public class AuthService {
             String fullName = (String) payload.get("name");
             if (fullName == null || fullName.isBlank()) fullName = email.split("@")[0];
 
-            User user = userRepository.findByEmail(email).orElse(null);
-            if (user == null) {
-                user = new User();
-                user.setEmail(email);
-                user.setEmailHash(EmailHashUtil.hash(email));
-                user.setFullName(fullName);
-                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-                user.setOnboardingCompleted(false);
-                user.setEmailVerified(true);
-                userRepository.save(user);
-            } else if (!Boolean.TRUE.equals(user.getEmailVerified())) {
-                // Pre-registration takeover defence: this local account was
-                // created (password chosen) by someone who never proved they
-                // own the email. Google login just proved ownership — rotate
-                // the password so any attacker-set credential dies, then mark
-                // the email verified.
-                user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
-                user.setEmailVerified(true);
-                tokenService.revokeAllForUser(user.getId());
-                userRepository.save(user);
-            }
-
-            if (!Boolean.TRUE.equals(user.getEnabled()))
-                throw new RuntimeException("Account has been disabled");
-
-            user.setLastLoginAt(LocalDateTime.now());
-            userRepository.save(user);
-
-            String accessToken  = tokenService.issueAccessToken(email);
-            String refreshToken = tokenService.issueRefreshToken(user);
-            return new AuthResponse(accessToken, refreshToken, user.getEmail(), user.getFullName(), user.getRole());
+            return signInWithVerifiedEmail(email, fullName);
 
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
             throw new RuntimeException("Google authentication failed: " + e.getMessage());
         }
+    }
+
+    /**
+     * Google and Apple sign-in: the provider has proved the person owns this
+     * email. Finds or creates the account and issues tokens.
+     */
+    private AuthResponse signInWithVerifiedEmail(String email, String fullName) {
+        User user = userRepository.findByEmail(email).orElse(null);
+        if (user == null) {
+            user = new User();
+            user.setEmail(email);
+            user.setEmailHash(EmailHashUtil.hash(email));
+            user.setFullName(fullName);
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user.setOnboardingCompleted(false);
+            user.setEmailVerified(true);
+            userRepository.save(user);
+        } else if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+            // Pre-registration takeover defence: this local account was
+            // created (password chosen) by someone who never proved they
+            // own the email. Google login just proved ownership — rotate
+            // the password so any attacker-set credential dies, then mark
+            // the email verified.
+            user.setPassword(passwordEncoder.encode(UUID.randomUUID().toString()));
+            user.setEmailVerified(true);
+            tokenService.revokeAllForUser(user.getId());
+            userRepository.save(user);
+        }
+
+        if (!Boolean.TRUE.equals(user.getEnabled()))
+            throw new RuntimeException("Account has been disabled");
+
+        user.setLastLoginAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        String accessToken  = tokenService.issueAccessToken(email);
+        String refreshToken = tokenService.issueRefreshToken(user);
+        return new AuthResponse(accessToken, refreshToken, user.getEmail(), user.getFullName(), user.getRole());
+    }
+
+    /**
+     * Sign in with Apple, from the iPhone app. Apple shares the name only on
+     * the very first sign-in, and not inside the token, so the app passes it
+     * along; later sign-ins keep the stored name.
+     */
+    @Transactional
+    public AuthResponse appleLogin(String identityToken, String fullName) {
+        com.fintwin.identity.security.AppleTokenVerifier.AppleUser apple;
+        try {
+            apple = appleTokenVerifier.verify(identityToken);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            throw new RuntimeException(e.getMessage());
+        }
+        if (apple.email() == null || apple.email().isBlank())
+            throw new RuntimeException("Apple didn't share an email address. Sign in with email instead.");
+        if (!apple.emailVerified())
+            throw new RuntimeException("Apple account email is not verified");
+        String name = fullName == null ? "" : fullName.trim();
+        if (name.length() > 100) name = name.substring(0, 100);
+        if (name.isBlank()) name = apple.privateRelay() ? "FinTwin user" : apple.email().split("@")[0];
+        return signInWithVerifiedEmail(apple.email(), name);
     }
 
     // ── Logout ────────────────────────────────────────────────────────────────

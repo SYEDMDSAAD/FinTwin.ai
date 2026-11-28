@@ -28,6 +28,18 @@
 	<string>FinTwin listens only when you switch on "Hey FinTwin" or tap the mic, to hear your question.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google-sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- The iOS OAuth client's reversed id; set GOOGLE_IOS_URL_SCHEME in Build Settings (docs/ios-release.md) -->
+				<string>$(GOOGLE_IOS_URL_SCHEME)</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

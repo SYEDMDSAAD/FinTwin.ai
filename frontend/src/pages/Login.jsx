@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { useTheme } from "../context/ThemeContext";
 import { prefetchDashboard } from "../utils/prefetchDashboard";
 import { GoogleLogin } from "@react-oauth/google";
-import { isNativeApp, nativeGoogleIdToken, nativeGoogleAvailable } from "../native";
+import { isNativeApp, nativeGoogleIdToken, nativeGoogleAvailable, nativeAppleAvailable, nativeAppleSignIn } from "../native";
 import { Mail, Lock, Eye, EyeOff, Shield, ArrowLeft, AlertOctagon, MessageSquare, X, User } from "lucide-react";
 
 const CSS = `
@@ -251,6 +251,17 @@ function Login() {
       if (credential) await handleGoogleLogin({ credential });
     } catch { toast.error("Google Login Failed"); }
   };
+  // iPhone app: Sign in with Apple
+  const handleApple = async () => {
+    try {
+      const apple = await nativeAppleSignIn();
+      if (!apple) return;
+      const res = await identityApi.post("/auth/apple", apple);
+      login(res.data.accessToken, { email: res.data.email, fullName: res.data.fullName, role: res.data.role }, res.data.refreshToken);
+      toast.success("Signed in with Apple");
+      await goToLanding(res.data.role);
+    } catch (e) { toast.error(e?.response?.data?.message || e?.response?.data?.error || "Apple sign-in failed"); }
+  };
   const openTicket = (prefillEmail = "") => { setTicketDefaultEmail(prefillEmail); setShowTicket(true); };
 
   const handleForgotPassword = async () => {
@@ -457,13 +468,24 @@ function Login() {
                 {loading ? "Signing in…" : "Sign in"}
               </button>
 
-              {nativeGoogleAvailable() && (<>
+              {(nativeGoogleAvailable() || nativeAppleAvailable()) && (<>
               <div style={{ display:"flex", alignItems:"center", gap:14, marginBottom:20 }}>
                 <div style={{ flex:1, height:1, background:divider }}/>
                 <span style={{ fontSize:11, color:txtSub, }}>or</span>
                 <div style={{ flex:1, height:1, background:divider }}/>
               </div>
 
+              {nativeAppleAvailable() && (
+                <div style={{ display:"flex", justifyContent:"center", marginBottom:12 }}>
+                  <button type="button" onClick={handleApple} aria-label="Continue with Apple"
+                    style={{ width:320, maxWidth:"100%", padding:"12px 20px", borderRadius:999, border:"none", background:"#000", color:"#fff", fontSize:15, fontWeight:600, cursor:"pointer", fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+                    <span aria-hidden="true" style={{ fontSize:18, lineHeight:1 }}>{"\uF8FF"}</span>
+                    Continue with Apple
+                  </button>
+                </div>
+              )}
+
+              {nativeGoogleAvailable() && (
               <div style={{ display:"flex", justifyContent:"center", marginBottom:24 }}>
                 {isNativeApp() ? (
                   <button type="button" onClick={handleNativeGoogle}
@@ -475,6 +497,8 @@ function Login() {
                   <GoogleLogin onSuccess={handleGoogleLogin} onError={() => toast.error("Google Login Failed")} theme="filled_black" shape="pill" size="large" width="320"/>
                 )}
               </div>
+              )}
+              {!nativeGoogleAvailable() && <div style={{ marginBottom:12 }} />}
               </>)}
 
               <div style={{ display:"flex", flexDirection:"column", gap:10, alignItems:"center" }}>

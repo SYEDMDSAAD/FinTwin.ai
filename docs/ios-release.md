@@ -22,7 +22,7 @@ The iPhone app is the same web app inside Capacitor, like the Android one. The p
   - statement import;
   - forwarded bank alert emails;
   - the iPhone Shortcut (Add data → "Bank SMS on iPhone"), which sends each bank SMS through an Automation.
-- **Google sign-in is off until it's set up** (see below). Until then iPhone users sign in with email and password, or use "Try the demo".
+- **Sign-in on iPhone:** "Continue with Apple" (built), email and password, and "Try the demo". "Continue with Google" appears once its iOS client is set up (see below).
 
 ## Only you can do these
 
@@ -39,17 +39,28 @@ The iPhone app is the same web app inside Capacitor, like the Android one. The p
    - **Privacy labels:** the same answers as Play's data-safety table in `docs/play-store-release.md`, minus SMS.
    - **Wording:** "information and maths, not investment advice" stays in the description.
 
-## Google sign-in on iPhone (optional, later)
+## Sign in with Apple and Google on iPhone
 
-Apple's guideline 4.8: an app that offers Google sign-in must also offer an equivalent privacy-friendly option. Usually that's **Sign in with Apple**. So the plan is:
+Apple's guideline 4.8: an app that offers Google sign-in must also offer Sign in with Apple. Both are built:
+- **App:** the buttons on the login screen (`nativeAppleSignIn` / `nativeGoogleIdToken` in `src/native.js`).
+- **Server:** `POST /api/auth/apple` in the identity service, which checks Apple's signature, the bundle id, and that the token is fresh.
+- **Accounts:** an Apple sign-in with the same email as an existing account signs into that account, exactly like Google. An unverified sign-up's password is replaced, so nobody can squat an email.
 
-- **First release:** email/password only. This is what the code does now: the Google button hides when no iOS client is configured.
-- **Later**, to add Google:
-  1. Google Cloud Console → Credentials → create an **iOS** OAuth client for bundle id `ai.fintwin.app`.
-  2. Build the app with `VITE_GOOGLE_IOS_CLIENT_ID=<that client id>`.
-  3. Add its reversed client id (`com.googleusercontent.apps.…`) as a URL scheme in `ios/App/App/Info.plist` (URL Types).
-  4. Set `GOOGLE_IOS_CLIENT_ID` on `fintwin-auth`, so the identity service accepts tokens issued to the iOS client.
-  5. Add Sign in with Apple at the same time, which needs its own backend endpoint.
+**Apple: only the account setup is left.**
+1. Apple Developer → Certificates, Identifiers & Profiles → Identifiers → `ai.fintwin.app` → tick **Sign in with Apple**.
+2. In Xcode → Signing & Capabilities, the capability shows up from `App/App.entitlements`.
+
+Nothing to set on the server: it accepts tokens for `ai.fintwin.app` by default. Set `APPLE_AUDIENCES` on `fintwin-auth` only if the bundle id changes.
+
+People who choose "Hide my email" get a relay address (`…@privaterelay.appleid.com`). FinTwin's emails to them still arrive once the sending domain is registered under Apple Developer → Services → Sign in with Apple for Email Communication.
+
+**Google: three values to fill in.**
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client → **iOS**, bundle id `ai.fintwin.app`.
+2. Xcode → App target → Build Settings → `GOOGLE_IOS_URL_SCHEME`: replace `com.googleusercontent.apps.set-me` with the client's **reversed** id (Google shows it as "iOS URL scheme").
+3. Build with the client id: `VITE_GOOGLE_IOS_CLIENT_ID=<client id> npm run build:ios`.
+4. Set `GOOGLE_IOS_CLIENT_ID=<client id>` on `fintwin-auth`, so the identity service accepts tokens issued to it.
+
+Until step 3, the Google button stays hidden on iPhone and Apple plus email sign-in are shown.
 
 ## Before each new upload
 
