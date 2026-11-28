@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
+from categories import classifier
 from categories.suggest import MAX_PAYEES, suggest
 
 router = APIRouter()
@@ -21,3 +22,9 @@ async def suggest_categories(req: SuggestRequest):
     except Exception:
         # No payee names in the log: they can identify the user's contacts
         raise HTTPException(status_code=503, detail="Suggestions are unavailable right now.")
+
+
+@router.get("/categories/classifier")
+async def classifier_status():
+    """Whether FinTwin's own category model is loaded, and how good it measured. Figures only."""
+    return await run_in_threadpool(classifier.info)

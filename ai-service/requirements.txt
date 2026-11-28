@@ -23,6 +23,8 @@ python-multipart==0.0.30   # required by FastAPI for the OCR file upload (File/F
 numpy==2.4.6
 pandas==2.3.3
 scipy==1.15.3            # <1.16 to satisfy statsforecast
+scikit-learn==1.9.0      # categories/classifier.py; must match the version the model was trained with
+joblib==1.5.3
 statsforecast==2.0.3
 statsmodels==0.14.6      # statsforecast dependency
 numba==0.66.0

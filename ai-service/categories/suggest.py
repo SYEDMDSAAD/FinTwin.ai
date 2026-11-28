@@ -19,22 +19,8 @@ from utils.llm_client import ask
 
 logger = logging.getLogger(__name__)
 
-# What each category covers, in the model's prompt. Rules already handle
-# people, own-account transfers and income, so those aren't offered here.
-CATEGORIES = {
-    "Food": "restaurants, cafes, food delivery, sweets, bakeries",
-    "Groceries": "supermarkets, kirana, fruit and vegetables, quick-commerce grocery",
-    "Travel": "flights, trains, hotels, holidays",
-    "Transport": "cabs, fuel, metro, bus, parking, vehicle service",
-    "Shopping": "clothes, electronics, online stores, sports goods, eyewear",
-    "Bills": "phone, internet, electricity, gas, water, DTH, government fees",
-    "Entertainment": "movies, events, streaming, games",
-    "Housing": "rent, maintenance, home services, repairs",
-    "Health": "hospitals, pharmacies, clinics, gyms, diagnostics",
-    "Education": "schools, colleges, courses, books, exam fees",
-    "EMI": "loan and credit repayments",
-    "Investments": "brokers, mutual funds, SIPs, gold, trading apps",
-}
+from categories import classifier
+from categories.names import CATEGORIES  # noqa: E402  (shared with the classifier and its training)
 
 BATCH = 15              # payees per model call
 MAX_PAYEES = 60         # per request
@@ -111,8 +97,20 @@ def suggest(payees: list[str]) -> dict:
     deadline = time.monotonic() + BUDGET_SECONDS
     complete = True
 
-    for start in range(0, len(unique), BATCH):
-        batch = unique[start:start + BATCH]
+    # FinTwin's own classifier first: payees it's confident about are answered
+    # here and never sent to the language model (categories/classifier.py)
+    try:
+        local = classifier.predict(unique)
+    except Exception as e:                   # a broken model must not stop suggestions
+        logger.warning("Category classifier failed: %s", type(e).__name__)
+        local = {}
+    for payee, (category, _confidence) in local.items():
+        result[payee] = category
+        sure[payee] = True
+    remaining_payees = [p for p in unique if p not in local]
+
+    for start in range(0, len(remaining_payees), BATCH):
+        batch = remaining_payees[start:start + BATCH]
         remaining = deadline - time.monotonic()
         if remaining < 5:
             complete = False
@@ -129,4 +127,4 @@ def suggest(payees: list[str]) -> dict:
             result[payee] = category if name else None
             sure[payee] = bool(name) and is_sure
 
-    return {"suggestions": result, "sure": sure, "complete": complete}
+    return {"suggestions": result, "sure": sure, "complete": complete, "answeredLocally": len(local)}

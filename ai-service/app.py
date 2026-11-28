@@ -17,6 +17,7 @@ from statements.routes import router as statements_router
 from documents.routes import router as documents_router
 from voice.routes import router as voice_router
 from categories.routes import router as categories_router
+from admin.briefing import router as admin_briefing_router
 from market.routes import router as market_router
 from utils import llm_usage
 from utils.redact import install_log_redaction, trace_id, trace_id_from
@@ -146,3 +147,4 @@ app.include_router(documents_router, tags=["Documents"])
 app.include_router(voice_router, tags=["Voice"])
 app.include_router(market_router, tags=["Discover"])
 app.include_router(categories_router, tags=["Categories"])
+app.include_router(admin_briefing_router, tags=["Admin"])

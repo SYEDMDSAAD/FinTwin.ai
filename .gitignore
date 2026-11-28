@@ -58,3 +58,6 @@ ai-service/evals/results/
 
 # Local run logs (dev.sh, scripts/ai-local-tunnel.sh)
 logs/
+
+# Category classifier: learned from real users' data, never committed (public repo)
+ai-service/categories/model/
