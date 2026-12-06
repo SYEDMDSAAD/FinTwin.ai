@@ -115,7 +115,7 @@ final class DemoData {
 
         // For the watch agent: today's Swiggy order is far above the usual one
         out.removeIf(t -> today.equals(t.getDate()) && "Swiggy".equals(t.getMerchant()));
-        add(out, today, "Swiggy", -2_840, "Food", Categorized.BRAND);
+        add(out, today, "Swiggy", -swiggySpike(out, today), "Food", Categorized.BRAND);
 
         // For the sorting agent: payees no rule knew, sorted by FinTwin and
         // waiting in Transactions for a yes or a fix (see AUTO_SORTED)
@@ -339,4 +339,22 @@ final class DemoData {
     private <T> T pick(T... options) {
         return options[random.nextInt(options.length)];
     }
+    /**
+     * The demo's random orders change with the date, so a fixed ₹2,840 was
+     * sometimes under 4x the usual and the watch agent stayed quiet. The
+     * watch agent's average includes the spike itself (n orders, others
+     * summing to S), so it needs X >= 4.5 * S / (n - 4.5); at least ₹2,840.
+     */
+    static long swiggySpike(List<Transaction> out, LocalDate today) {
+        LocalDate from = today.minusMonths(3);
+        List<Double> others = out.stream()
+                .filter(t -> "Swiggy".equals(t.getMerchant()) && t.getAmount() != null && t.getAmount() < 0
+                        && t.getDate() != null && !t.getDate().isBefore(from) && t.getDate().isBefore(today))
+                .map(t -> -t.getAmount()).toList();
+        double sum = others.stream().mapToDouble(Double::doubleValue).sum();
+        double n = others.size() + 1;
+        long needed = n > 6 ? (long) Math.ceil(4.5 * sum / (n - 4.5) / 10.0) * 10 : 2_840;
+        return Math.max(2_840, needed);
+    }
+
 }

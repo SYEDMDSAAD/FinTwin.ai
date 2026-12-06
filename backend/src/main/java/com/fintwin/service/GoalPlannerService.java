@@ -181,10 +181,7 @@ public class GoalPlannerService {
                 goalRepository.save(goal);
             }
 
-            goal.setAvailableSavings(ctx.monthlySavings);
-            goal.setGoalHealth(
-                    computeGoalHealth(ctx.monthlySavings, goal.getMonthlyTarget())
-            );
+            applyCapacity(goal, ctx.monthlySavings);
         }
 
         recomputeProgress(user, goals);
@@ -375,8 +372,8 @@ public class GoalPlannerService {
         dto.setTargetAmount(goal.getTargetAmount());
         dto.setDurationMonths(goal.getDurationMonths());
 
-        double probability = goal.getSuccessProbability() != null
-                ? goal.getSuccessProbability() : 0.0;
+        double probability = computeProbability(ctx.monthlySavings,
+                goal.getMonthlyTarget() == null ? 0 : goal.getMonthlyTarget());
 
         List<FinancialGoal> otherGoals = new ArrayList<>();
         for (FinancialGoal g : goalsFor(user)) {
@@ -390,10 +387,7 @@ public class GoalPlannerService {
         );
 
         goal.setAiPlan(newPlan);
-        goal.setAvailableSavings(ctx.monthlySavings);
-        goal.setGoalHealth(
-                computeGoalHealth(ctx.monthlySavings, goal.getMonthlyTarget())
-        );
+        applyCapacity(goal, ctx.monthlySavings);
 
         recomputeProgressFor(user, goal);
 
@@ -540,6 +534,17 @@ public class GoalPlannerService {
 
     private double computeProbability(double monthlySavings, double monthlyTarget) {
         return com.fintwin.util.GoalMath.successProbability(monthlySavings, monthlyTarget);
+    }
+
+    /**
+     * Savings, health and chance always move together: the chance used to be
+     * set only when a goal was made, so it went stale ("On Track", 0%).
+     */
+    static void applyCapacity(FinancialGoal goal, double monthlySavings) {
+        double target = goal.getMonthlyTarget() == null ? 0 : goal.getMonthlyTarget();
+        goal.setAvailableSavings(monthlySavings);
+        goal.setGoalHealth(com.fintwin.util.GoalMath.health(monthlySavings, target));
+        goal.setSuccessProbability(round1(com.fintwin.util.GoalMath.successProbability(monthlySavings, target)));
     }
 
     private String computeGoalHealth(double monthlySavings, double monthlyTarget) {
@@ -783,7 +788,7 @@ public class GoalPlannerService {
                 .format(Math.round(value));
     }
 
-    private double round1(double v) {
+    private static double round1(double v) {
         return Math.round(v * 10.0) / 10.0;
     }
 

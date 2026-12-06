@@ -157,7 +157,8 @@ class DemoAccountIntegrationTest extends AbstractIntegrationTest {
         assertThat(lines).anyMatch(l -> l.contains("Swiggy"));                                    // watch
         assertThat(lines).anyMatch(l -> l.startsWith("YouTube Premium renews"));                  // subscription
         assertThat(lines).anyMatch(l -> l.startsWith("Disney+ Hotstar went up from ₹299 to ₹399"));
-        assertThat(lines).anyMatch(l -> l.startsWith("From this salary,"));                       // goal
+        // salary day: a goal that's behind gets named; with every goal on track, the general split
+        assertThat(lines).anyMatch(l -> l.startsWith("From this salary,") || l.startsWith("Salary of "));
         assertThat(lines).anyMatch(l -> l.contains("budget of") || l.contains("drafted"));        // budget
         assertThat(lines).noneMatch(l -> l.contains("Paid to Mom") || l.contains("SIP"));         // nothing to cap
         assertThat(lines).anyMatch(l -> l.startsWith("Your weekly report is ready"));             // weekly

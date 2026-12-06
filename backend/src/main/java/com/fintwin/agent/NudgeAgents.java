@@ -245,9 +245,28 @@ public class NudgeAgents {
 
     // ── Subscription agent ──────────────────────────────────────────────────
 
+    private static final java.util.regex.Pattern COMMITMENT_WORDS = java.util.regex.Pattern.compile(
+            "\\b(emi|loan|finance|insurance|rent|sip|mutual fund|ppf|rd|recurring deposit)\\b",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    private static final java.util.Set<String> COMMITMENT_CATEGORIES =
+            java.util.Set.of("emi", "loan", "rent", "housing", "insurance", "education", "investments");
+
+    /** A payment you can't (or shouldn't) just cancel: EMIs, loans, bills, rent, insurance, investments. */
+    static boolean isCommitment(String merchant, String category) {
+        // Not "Bills"/"Utilities": streaming and app subscriptions often land there, and those can be cancelled
+        if (category != null && COMMITMENT_CATEGORIES.contains(category.trim().toLowerCase())) return true;
+        return merchant != null && COMMITMENT_WORDS.matcher(merchant).find();
+    }
+
     static List<NotificationDTO> subscriptionNudges(List<Transaction> lastYear, LocalDate today) {
         List<NotificationDTO> out = new ArrayList<>();
         int renewals = 0, rises = 0;
+        // Each payee's category, so an EMI or a bill isn't told to "cancel"
+        Map<String, String> categoryOf = new HashMap<>();
+        for (Transaction t : lastYear) {
+            if (t.getMerchant() != null && t.getCategory() != null) categoryOf.put(t.getMerchant().trim().toLowerCase(), t.getCategory());
+        }
         for (RecurringMath.Recurrence r : RecurringMath.detectAll(lastYear, today)) {
             if (!r.active()) continue;
 
@@ -257,8 +276,12 @@ public class NudgeAgents {
                 long days = ChronoUnit.DAYS.between(today, r.nextChargeDate());
                 if (days >= 0 && days <= 3) {
                     String when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days";
-                    out.add(new NotificationDTO("info", r.merchant() + " renews " + when + ": about "
-                            + rupees(r.typicalAmount()) + ". Cancel before then if you don't use it."));
+                    String category = r.merchant() == null ? null : categoryOf.get(r.merchant().trim().toLowerCase());
+                    out.add(new NotificationDTO("info", isCommitment(r.merchant(), category)
+                            ? r.merchant() + " is due " + when + ": about " + rupees(r.typicalAmount())
+                              + ". Keep that much in the account so it doesn't bounce."
+                            : r.merchant() + " renews " + when + ": about "
+                              + rupees(r.typicalAmount()) + ". Cancel before then if you don't use it."));
                     renewals++;
                 }
             }

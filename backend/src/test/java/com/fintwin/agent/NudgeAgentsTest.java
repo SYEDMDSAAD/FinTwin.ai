@@ -67,6 +67,26 @@ class NudgeAgentsTest {
     }
 
     @Test
+    void anEmiIsDueNotCancelled() {
+        List<Transaction> year = new ArrayList<>();
+        for (int i = 5; i >= 1; i--) year.add(charge("Bajaj Finance EMI", 3200, TODAY.plusDays(1).minusMonths(i)));
+        List<String> msgs = NudgeAgents.subscriptionNudges(year, TODAY).stream().map(NotificationDTO::getMessage).toList();
+        assertThat(msgs).anyMatch(m -> m.startsWith("Bajaj Finance EMI is due") && m.contains("Keep that much in the account"));
+        assertThat(msgs).noneMatch(m -> m.contains("Cancel"));
+    }
+
+    @Test
+    void commitmentsAreKnownByCategoryOrName() {
+        assertThat(NudgeAgents.isCommitment("HDFC LIFE", "Insurance")).isTrue();
+        assertThat(NudgeAgents.isCommitment("Landlord", "Rent")).isTrue();
+        assertThat(NudgeAgents.isCommitment("Groww", "Investments")).isTrue();
+        assertThat(NudgeAgents.isCommitment("ICICI Home Loan", null)).isTrue();
+        assertThat(NudgeAgents.isCommitment("NETFLIX", "Entertainment")).isFalse();
+        assertThat(NudgeAgents.isCommitment("Spotify", null)).isFalse();
+        assertThat(NudgeAgents.isCommitment("YouTube Premium", "Bills")).isFalse();
+    }
+
+    @Test
     void spotsAPriceRiseOnTheLatestCharge() {
         List<Transaction> year = new ArrayList<>();
         for (int i = 5; i >= 1; i--) year.add(charge("SPOTIFY", 119, TODAY.minusDays(3).minusMonths(i)));
