@@ -9,6 +9,7 @@ const RULES = [
     { words: /\b(sips?|systematic investment)\b/, section: "SIPs", label: "your SIPs" },
     { words: /\b(tax[- ]?harvest\w*|capital gains?|ltcg|health check)\b/, section: "Investment Insights", label: "your portfolio insights" },
     { words: /\b(portfolios?|investments?|invested|holdings?|mutual funds?|funds?|stocks?|shares?|xirr|returns?|nifty|cas)\b/, section: "Investments", label: "your portfolio" },
+    { words: /\b(credit ?cards?|card bills?|cards?)\b/, section: "Credit Cards", label: "your cards" },
     { words: /\b(net ?worth|assets?|liabilit\w*|loans?|emis?)\b/, section: "Net Worth", label: "net worth" },
     { words: /\b(goals?|saving for|trip|wedding|house fund)\b/, section: "Goals Planner", label: "your goals" },
     { words: /\b(budgets?|limits?|overspen\w*)\b/, section: "Budgeting", label: "your budgets" },

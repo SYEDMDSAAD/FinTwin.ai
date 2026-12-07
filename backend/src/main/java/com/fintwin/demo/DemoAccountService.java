@@ -79,6 +79,7 @@ public class DemoAccountService {
     @Autowired(required = false) private AgentAlertRepository alerts;
     @Autowired(required = false) private SipPlanRepository sips;
     @Autowired(required = false) private com.fintwin.repository.GoalContributionPlanRepository contributionPlans;
+    @Autowired(required = false) private com.fintwin.repository.CreditCardRepository creditCards;
     @Autowired(required = false) private com.fintwin.service.GoalContributionService contributions;
     @Autowired(required = false) private WatchAgent watch;
 
@@ -127,7 +128,9 @@ public class DemoAccountService {
                     || transactions.countByUserAndSource(user, com.fintwin.service.SpendGuardLinks.SOURCE) == 0
                     || (alerts != null && !alerts.existsByUserAndAgent(user, AgentAlert.SORT))
                     // ...or before it had SIPs and real fund scheme codes (the fund pages need them)
-                    || (sips != null && sips.findByUserOrderByCreatedAtAsc(user).isEmpty())) rebuild();
+                    || (sips != null && sips.findByUserOrderByCreatedAtAsc(user).isEmpty())
+                    // ...or before it had credit cards
+                    || (creditCards != null && creditCards.findByUserOrderByIdAsc(user).isEmpty())) rebuild();
         } catch (Exception e) {
             // A demo that fails to build must not take the app down with it
             log.error("Demo account not prepared at startup", e);
@@ -158,6 +161,7 @@ public class DemoAccountService {
             liabilities.deleteByUser(user);
             investments.deleteByUser(user);
             policies.deleteByUser(user);
+            if (creditCards != null) creditCards.deleteByUser(user);
             notifications.deleteByUser(user);
             scores.deleteByUser(user);
             if (alerts != null) alerts.deleteByUser(user);
@@ -173,6 +177,7 @@ public class DemoAccountService {
             liabilities.saveAll(data.liabilities());
             investments.saveAll(data.investments());
             policies.saveAll(data.insurance());
+            if (creditCards != null) creditCards.saveAll(data.creditCards());
             List<com.fintwin.model.FinancialGoal> savedGoals = goals.saveAll(data.goals(monthlySavings(rows)));
             if (sips != null) sips.saveAll(data.sips());
             // The PPF deposit on the 10th is the Emergency Fund's monthly contribution,

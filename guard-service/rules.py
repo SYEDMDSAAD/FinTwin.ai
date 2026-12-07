@@ -774,17 +774,27 @@ def apply_cuts(wallet: dict, cuts: list[dict], month: str, over_category: str | 
 
 # ── Payday: splitting the salary ─────────────────────────────────────────────
 
+def bills_label(*, sips: int = 0, cards: int = 0) -> str:
+    """What the set-aside money is: "Rent and bills", "Rent, bills, card bills and SIPs"…"""
+    parts = ["rent", "bills"] + (["card bills"] if cards else []) + (["SIPs"] if sips else [])
+    text = ", ".join(parts[:-1]) + " and " + parts[-1]
+    return text[0].upper() + text[1:]
+
+
 def payday_facts(*, salary: int, wallet: dict, finances) -> tuple[dict, set[int]]:
     sips = max(0, int(getattr(finances, "sip_monthly", 0) or 0))
-    bills = sum(b.limit for b in finances.budgets if b.category in {"Rent", "Bills"}) + sips
+    cards = max(0, int(getattr(finances, "card_due", 0) or 0))
+    bills = sum(b.limit for b in finances.budgets if b.category in {"Rent", "Bills"}) + sips + cards
     if salary < bills:
-        what = "rent, bills and SIPs" if sips else "rent and bills"
-        raise GuardError(f"That's less than the {inr(bills)} of {what} in your budgets.")
+        what = bills_label(sips=sips, cards=cards).lower().replace("sips", "SIPs")
+        raise GuardError(f"That's less than the {inr(bills)} of {what} you have to pay this month.")
     facts = {
         "mode": "payday",
         "salary": salary,
-        "bills": bills,            # rent and bills budgets, plus SIPs: all leave before spending
+        # rent and bills budgets, SIPs and card bills due before the next salary: all leave before spending
+        "bills": bills,
         "sips": sips,
+        "card_bills": cards,
         "after_bills": salary - bills,
         "essentials_weekly_floor": essentials_weekly(finances),
         "current_weekly_allowance": wallet["weekly"],
@@ -842,5 +852,5 @@ def fallback_plan(facts: dict, goals: list) -> dict:
     weekly = [week, week, week, left - 3 * week]
     return {"goals": [{"goal": g.title, "amount": a} for g, a in zip(goals, shares)],
             "buffer": buffer, "weekly": weekly,
-            "message": f"{'Rent, bills and SIPs' if facts.get('sips') else 'Bills'} of {inr(facts['bills'])} come out first. {inr(goal_pot)} goes to your goals, "
+            "message": f"{bills_label(sips=facts.get('sips', 0), cards=facts.get('card_bills', 0)) if facts.get('sips') or facts.get('card_bills') else 'Bills'} of {inr(facts['bills'])} come out first. {inr(goal_pot)} goes to your goals, "
                        f"{inr(buffer)} stays as a buffer, and about {inr(week)} a week is yours to spend."}

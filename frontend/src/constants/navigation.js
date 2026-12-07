@@ -35,6 +35,7 @@ export const TABS = [
             // Only for accounts the backend lets in (see useSpendGuardEnabled)
             { name: "Spend Guard", label: "Scan & pay", gated: true },
             { name: "Budgeting", label: "Budgets" },
+            { name: "Credit Cards", label: "Cards" },
             { name: "Analytics", label: "Analytics" },
             { name: "AI Spending Coach", label: "Coach" },
         ],

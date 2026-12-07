@@ -86,6 +86,9 @@ public class InboundEmailService {
     private final CategoryService categories;
     private final DkimCheck dkim;
     private final AlertImporter importer;
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private CreditCardService cards;
     private final Clock clock;
     private final ObjectMapper mapper = new ObjectMapper();
 
@@ -187,10 +190,12 @@ public class InboundEmailService {
         }
 
         LocalDate received = receivedDate(message);
+        boolean cardNews = cards != null && cards.fromMessage(user, bank.get(), subject(message), bodyText(message), received);
         Optional<BankAlertParser.Alert> parsed =
                 BankAlertParser.parse(subject(message), bodyText(message), received);
         if (parsed.isEmpty()) {
-            record(user, fromDomain, bank.get(), Status.UNMATCHED, "No transaction found in this email", null, null);
+            record(user, fromDomain, bank.get(), Status.UNMATCHED,
+                    cardNews ? "Credit card bill or payment read" : "No transaction found in this email", null, null);
             return Outcome.ACCEPTED;
         }
 

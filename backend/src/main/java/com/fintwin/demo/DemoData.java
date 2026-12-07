@@ -180,7 +180,7 @@ final class DemoData {
         loan.setEmi(3_200.0);
         loan.setInterestRate(11.5);
         loan.setTermMonths(12);
-        return List.of(loan, liability("Credit card dues", "Credit Card", 7_800));
+        return List.of(loan, liability("Credit card dues", "Credit Card", 49_600));
     }
 
     // Funds carry their real AMFI scheme codes (direct, growth), so the demo's
@@ -220,6 +220,35 @@ final class DemoData {
     }
 
     /** A health cover and a term plan, one of them renewing within the month. */
+    /**
+     * Three cards for the card agent: one due in four days (the reminder),
+     * one paid in full, and one using most of its limit.
+     */
+    List<com.fintwin.model.CreditCard> creditCards() {
+        return List.of(
+                card("HDFC Bank card", "4821", 150_000, 18_400, 920, today.plusDays(4), today.minusDays(16), 0, null),
+                card("SBI Card", "3310", 60_000, 9_860, 493, today.minusDays(6), today.minusDays(26), 9_860, today.minusDays(8)),
+                card("Axis Bank card", "7702", 50_000, 31_200, 1_560, today.plusDays(12), today.minusDays(8), 0, null));
+    }
+
+    private com.fintwin.model.CreditCard card(String name, String last4, double limit, double bill, double min,
+                                               LocalDate due, LocalDate statement, double paid, LocalDate paidOn) {
+        com.fintwin.model.CreditCard c = new com.fintwin.model.CreditCard();
+        c.setUser(user);
+        c.setName(name);
+        c.setLast4(last4);
+        c.setCreditLimit(java.math.BigDecimal.valueOf(limit));
+        c.setBillAmount(java.math.BigDecimal.valueOf(bill));
+        c.setMinimumDue(java.math.BigDecimal.valueOf(min));
+        c.setDueDate(due);
+        c.setStatementDate(statement);
+        c.setPaidAmount(java.math.BigDecimal.valueOf(paid));
+        c.setLastPaidOn(paidOn);
+        c.setLastPaidAmount(paidOn == null ? null : java.math.BigDecimal.valueOf(paid));
+        c.setSource(com.fintwin.model.CreditCard.ALERT);
+        return c;
+    }
+
     List<InsurancePolicy> insurance() {
         return List.of(
                 policy("Health", "Star Health", 14_500, "Annually", 500_000, 21, "Family floater for Riya and her parents"),

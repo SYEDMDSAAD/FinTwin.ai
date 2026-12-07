@@ -59,6 +59,7 @@ public class NudgeAgents {
     @Autowired(required = false) @Lazy private com.fintwin.service.PortfolioHealthService portfolioHealth;
     @Autowired(required = false) @Lazy private com.fintwin.service.TwinService twins;
     @Autowired(required = false) @Lazy private com.fintwin.service.GoalContributionService contributions;
+    @Autowired(required = false) @Lazy private com.fintwin.service.CreditCardService cards;
 
     public List<NotificationDTO> all(User user, List<Transaction> lastThreeMonths, LocalDate today, boolean hasBudgets) {
         List<NotificationDTO> out = new ArrayList<>();
@@ -84,6 +85,12 @@ public class NudgeAgents {
         try {
             if (sips != null) out.addAll(sipNudges(sips.findByUserOrderByCreatedAtAsc(user), lastThreeMonths, today));
         } catch (RuntimeException e) { log.debug("SIP nudge skipped: {}", e.getClass().getSimpleName()); }
+        try {
+            // Card agent: bills due soon, unpaid or part paid, and cards near their limit
+            if (cards != null) {
+                for (com.fintwin.util.CardMath.Notice n : cards.nudgesFor(user, today)) out.add(new NotificationDTO(n.type(), n.message()));
+            }
+        } catch (RuntimeException e) { log.debug("card nudge skipped: {}", e.getClass().getSimpleName()); }
         try {
             if (contributions != null) {
                 contributions.runAgent(user);

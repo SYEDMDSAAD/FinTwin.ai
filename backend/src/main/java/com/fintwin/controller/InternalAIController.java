@@ -59,6 +59,10 @@ public class InternalAIController {
     @Value("${ai.service.internal-key}")
     private String internalKey;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.fintwin.service.CreditCardService creditCards;
+
     private final UserRepository userRepo;
     private final TransactionRepository txnRepo;
     private final BudgetService budgetService;
@@ -232,7 +236,16 @@ public class InternalAIController {
                 .filter(s -> s.getAmount() != null)
                 .mapToDouble(s -> s.getAmount().doubleValue() / ("Quarterly".equals(s.getFrequency()) ? 3 : 1))
                 .sum();
-        return ResponseEntity.ok(Map.of("budgets", budgets, "sipMonthly", Math.round(sipMonthly)));
+        // Card bills due before the next salary are set aside the same way
+        long cardDue = 0;
+        if (creditCards != null) {
+            try {
+                cardDue = creditCards.dueThisCycle(user, java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")));
+            } catch (RuntimeException e) {
+                cardDue = 0;    // the split still works without it
+            }
+        }
+        return ResponseEntity.ok(Map.of("budgets", budgets, "sipMonthly", Math.round(sipMonthly), "cardDue", cardDue));
     }
 
     // ── Goals ─────────────────────────────────────────────────────────────────

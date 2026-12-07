@@ -62,6 +62,10 @@ public class SmsImportService {
                          Set<String> unknownSenders) {}
 
     private final UserRepository users;
+    /** The card agent reads bill and payment messages, which aren't transactions. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private CreditCardService cards;
     private final AlertImporter importer;
 
     /** Tells the import agents (sorting, watch) that new rows were saved. */
@@ -113,6 +117,7 @@ public class SmsImportService {
             String body = sms.body().length() > MAX_BODY ? sms.body().substring(0, MAX_BODY) : sms.body();
             body = BARE_AMOUNT.matcher(body).replaceAll("$1 $2 Rs ");
             LocalDate received = Instant.ofEpochMilli(sms.receivedAt()).atZone(IST).toLocalDate();
+            if (cards != null) cards.fromMessage(user, bank.get(), "", body, received);
             Optional<BankAlertParser.Alert> alert = BankAlertParser.parse("", body, received);
             if (alert.isEmpty()) { notTransaction++; continue; }
 

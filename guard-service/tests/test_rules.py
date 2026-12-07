@@ -409,6 +409,25 @@ def test_sips_come_out_first_with_rent_and_bills():
         rules.payday_facts(salary=18000, wallet=wallet(), finances=investor)
 
 
+def test_card_bills_due_this_month_come_out_first_too():
+    import dataclasses
+    holder = dataclasses.replace(PERSONA, sip_monthly=5000, card_due=18400)
+    facts, allowed = rules.payday_facts(salary=60000, wallet=wallet(), finances=holder)
+    assert facts["bills"] == 37900 and facts["card_bills"] == 18400 and facts["after_bills"] == 22100
+    assert 18400 in allowed                 # the agent may name the card bill
+    plan = rules.fallback_plan(facts, holder.goals)
+    assert facts["bills"] + sum(g["amount"] for g in plan["goals"]) + plan["buffer"] + sum(plan["weekly"]) == 60000
+    assert plan["message"].startswith("Rent, bills, card bills and SIPs of ₹37,900 come out first.")
+    with pytest.raises(rules.GuardError, match="rent, bills, card bills and SIPs"):
+        rules.payday_facts(salary=30000, wallet=wallet(), finances=holder)
+
+
+def test_bills_label_names_only_what_is_there():
+    assert rules.bills_label() == "Rent and bills"
+    assert rules.bills_label(cards=1) == "Rent, bills and card bills"
+    assert rules.bills_label(sips=1, cards=1) == "Rent, bills, card bills and SIPs"
+
+
 # ── Weeks ────────────────────────────────────────────────────────────────────
 
 def test_a_new_week_moves_the_allowance_once():

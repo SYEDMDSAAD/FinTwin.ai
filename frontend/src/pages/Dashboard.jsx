@@ -86,6 +86,7 @@ import EnhancedTransactionsTable from "../components/EnhancedTransactionsTable";
 import AutoSorted from "../components/AutoSorted";
 import SortOther from "../components/SortOther";
 import InsurancePage from "./InsurancePage";
+import CreditCardsPage from "./CreditCardsPage";
 import ImportsPage from "./ImportsPage";
 import AnalyticsPage from "./AnalyticsPage";
 import TabHeader from "../components/TabHeader";
@@ -2094,6 +2095,10 @@ function Dashboard() {
 
                 {activeSection === "Insurance" && (
                     <InsurancePage />
+                )}
+
+                {activeSection === "Credit Cards" && (
+                    <CreditCardsPage />
                 )}
 
                 {/* =========================

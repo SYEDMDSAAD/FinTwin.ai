@@ -6,6 +6,19 @@ import { SOURCE_LABEL, inr } from "./format";
 
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
 
+/** "Rent and bills", "Rent, bills, card bills and SIPs": what's set aside before the split. */
+export function billsLabel(plan) {
+    const parts = ["rent", "bills", ...(plan.cards ? ["card bills"] : []), ...(plan.sips ? ["SIPs"] : [])];
+    const text = `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+    return text[0].toUpperCase() + text.slice(1);
+}
+
+/** The amounts inside it worth naming: "(card bills ₹18,400, SIPs ₹5,000)". */
+function billsDetail(plan) {
+    const bits = [...(plan.cards ? [`card bills ${inr(plan.cards)}`] : []), ...(plan.sips ? [`SIPs ${inr(plan.sips)}`] : [])];
+    return bits.length ? ` (${bits.join(", ")})` : "";
+}
+
 /* One whole (the salary) split into four parts, read beside its figures: a thin
    segmented bar with no text, and a swatch on each row in place of a legend.
    The order is the validated one (see guardCss.js). */
@@ -13,7 +26,7 @@ export function PlanView({ plan }) {
     const goals = sum(plan.goals.map((g) => g.amount));
     const spending = sum(plan.weekly);
     const parts = [
-        { key: "bills", name: plan.sips ? `Rent, bills and SIPs (${inr(plan.sips)})` : "Rent and bills", amount: plan.bills, color: "var(--sg-seg-bills)" },
+        { key: "bills", name: billsLabel(plan) + billsDetail(plan), amount: plan.bills, color: "var(--sg-seg-bills)" },
         { key: "goals", name: "Savings goals", amount: goals, color: "var(--sg-seg-goals)" },
         { key: "spending", name: "Spending, four weeks", amount: spending, color: "var(--sg-seg-spending)" },
         { key: "buffer", name: "Buffer for top-ups", amount: plan.buffer, color: "var(--sg-seg-buffer)" },
@@ -85,7 +98,7 @@ function PlanEditor({ plan, busy, onSave, onCancel }) {
                      buffer: num(buffer), weekly: weekly.map(num) });
         }}>
             <p className="sg-sub" style={{ margin: "4px 0 12px" }}>
-                {plan.sips ? "Rent, bills and SIPs" : "Rent and bills"} stay at {inr(plan.bills)}. Split the rest your way; every week needs enough for essentials.
+                {billsLabel(plan)} stay at {inr(plan.bills)}. Split the rest your way; every week needs enough for essentials.
             </p>
             <div className="sg-plan-grid">
                 {goals.map((g, i) => field(g.goal, g.amount,
