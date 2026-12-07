@@ -1,0 +1,7 @@
+# Builds the website image for Cloud Run (frontend/Dockerfile.cloudrun). Run from the repo root:
+#   gcloud builds submit . --config cloudbuild-web.yaml --region asia-south1 \
+#     --substitutions=_IMAGE=<registry>/fintwin-web:<tag>,_CLIENT_ID=<Google client id>
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: [build, -f, frontend/Dockerfile.cloudrun, --build-arg, "VITE_GOOGLE_CLIENT_ID=${_CLIENT_ID}", -t, "${_IMAGE}", .]
+images: ["${_IMAGE}"]

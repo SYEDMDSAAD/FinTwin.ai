@@ -47,6 +47,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
            nativeQuery = true)
     List<Object[]> countAdoptionStats();
 
+    /** Real users (not the demo) with at least one transaction, and those signed in during the last 7 days. */
+    @Query(value = "SELECT (SELECT COUNT(DISTINCT t.user_id) FROM transaction t JOIN users u ON u.id = t.user_id WHERE COALESCE(u.role, 'USER') <> 'DEMO'), " +
+                   "(SELECT COUNT(*) FROM users WHERE COALESCE(role, 'USER') <> 'DEMO' AND last_login_at > :weekAgo)",
+           nativeQuery = true)
+    List<Object[]> countRealPathStats(@Param("weekAgo") LocalDateTime weekAgo);
+
     org.springframework.data.domain.Page<User> findAll(org.springframework.data.domain.Pageable pageable);
 
     List<User> findByCreatedAtAfter(LocalDateTime date);
