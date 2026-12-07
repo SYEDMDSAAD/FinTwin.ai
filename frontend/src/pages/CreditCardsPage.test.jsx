@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import MockAdapter from "axios-mock-adapter";
 
@@ -35,9 +35,11 @@ describe("Credit cards page", () => {
         mock.onGet("/cards").reply(200, OVERVIEW);
         mock.onPost("/cards/1/paid").reply(200, { ...OVERVIEW, totalDue: 0, nextDue: null,
             cards: [{ ...HDFC, paid: 18400, left: 0, status: "PAID", interestPerMonth: null }, SBI] });
-        render(<CreditCardsPage />);
+        const onChange = vi.fn();
+        render(<CreditCardsPage onChange={onChange} />);
         fireEvent.click(await screen.findByRole("button", { name: "I paid it" }));
         await waitFor(() => expect(screen.getAllByText("Paid")).toHaveLength(2));
+        expect(onChange).toHaveBeenCalledTimes(1);   // the bell drops its reminder
         expect(screen.getByText(/Nothing due right now/)).toBeInTheDocument();
     });
 

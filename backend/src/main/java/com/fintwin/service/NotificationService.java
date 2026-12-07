@@ -56,12 +56,9 @@ public class NotificationService {
         List<Transaction> transactions = transactionRepository.findLatestThreeMonthsTransactions(user.getId());
         List<Budget> budgets = budgetRepository.findByUser(user);
 
-        double income = transactions.stream()
-                .filter(t -> t.getAmount() != null && t.getAmount() > 0)
-                .mapToDouble(Transaction::getAmount).sum();
-        double expenses = transactions.stream()
-                .filter(t -> t.getAmount() != null && t.getAmount() < 0)
-                .mapToDouble(t -> Math.abs(t.getAmount())).sum();
+        // Card bill payments and moves between the user's own accounts are neither
+        double income = com.fintwin.util.TransactionMath.income(transactions);
+        double expenses = com.fintwin.util.TransactionMath.expenses(transactions);
         double savings = income - expenses;
         double monthlyIncome = income / 3.0;
 
@@ -108,6 +105,7 @@ public class NotificationService {
             // Not rent, EMIs, bills, money to people or investing: a cap on the
             // landlord, on what you send Mom or on a SIP isn't advice anyone should take
             if (t.getAmount() != null && t.getAmount() < 0 && t.getMerchant() != null
+                    && !com.fintwin.util.TransactionMath.isSelfTransfer(t)
                     && !com.fintwin.util.PlanDraftMath.isFixedCost(t.getCategory())
                     && !"People".equalsIgnoreCase(t.getCategory())
                     && !"Investments".equalsIgnoreCase(t.getCategory())) {

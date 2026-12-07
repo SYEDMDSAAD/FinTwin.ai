@@ -59,6 +59,8 @@ class CreditCardIntegrationTest extends AbstractIntegrationTest {
         assertThat(after.get("status")).isEqualTo("PAID");
         List<Map> bell2 = call(token, HttpMethod.GET, "/api/v1/notifications", null, List.class).getBody();
         assertThat(bell2).extracting(n -> (String) n.get("message")).noneMatch(m -> m.contains("ending 4821"));
+        // Paying a card isn't income, so there's no savings rate to speak of
+        assertThat(bell2).extracting(n -> (String) n.get("message")).noneMatch(m -> m.startsWith("Savings rate"));
     }
 
     @Test

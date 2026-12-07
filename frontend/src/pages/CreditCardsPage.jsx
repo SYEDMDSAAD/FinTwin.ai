@@ -126,8 +126,11 @@ function CardRow({ card, onPaid, onEdit, onDelete }) {
     );
 }
 
-/** Spend → Cards: each credit card's bill, due date, what's paid and how much of the limit is used. */
-export default function CreditCardsPage() {
+/**
+ * Spend → Cards: each credit card's bill, due date, what's paid and how much of the limit is used.
+ * onChange: called after a card is saved, paid or removed, so the bell's reminders keep up.
+ */
+export default function CreditCardsPage({ onChange }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState("");
     const [editing, setEditing] = useState(null); // null | {} (new) | card
@@ -141,6 +144,7 @@ export default function CreditCardsPage() {
     async function paid(card) {
         try {
             setData(await markPaid(card.id));
+            onChange?.();
             toast.success(`${card.name} marked paid`);
         } catch (e) {
             toast.error(errorOf(e, "Couldn't mark it paid"));
@@ -151,6 +155,7 @@ export default function CreditCardsPage() {
         try {
             await deleteCard(card.id);
             setData((d) => ({ ...d, cards: d.cards.filter((c) => c.id !== card.id) }));
+            onChange?.();
             toast.success("Card removed");
         } catch (e) {
             toast.error(errorOf(e, "Couldn't remove the card"));
@@ -193,7 +198,7 @@ export default function CreditCardsPage() {
 
             {editing && (
                 <CardForm card={editing.id ? editing : null} onClose={() => setEditing(null)}
-                          onSaved={(d) => { setData(d); setEditing(null); }} />
+                          onSaved={(d) => { setData(d); setEditing(null); onChange?.(); }} />
             )}
         </div>
     );

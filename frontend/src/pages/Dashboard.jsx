@@ -2102,7 +2102,7 @@ function Dashboard() {
                 )}
 
                 {activeSection === "Credit Cards" && (
-                    <CreditCardsPage />
+                    <CreditCardsPage onChange={fetchNotifications} />
                 )}
 
                 {/* =========================
