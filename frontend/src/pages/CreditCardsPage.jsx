@@ -81,12 +81,16 @@ function CardRow({ card, onPaid, onEdit, onDelete }) {
             <div className="flex items-start gap-3">
                 <span aria-hidden className="shrink-0 w-10 h-10 rounded-full bg-surface-sunken text-ink-2 flex items-center justify-center"><CreditCard size={18} /></span>
                 <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                        <span className="truncate text-body text-ink">{card.name}{card.last4 ? ` ••${card.last4}` : ""}</span>
-                        {s.badge && <Badge tone={s.tone}>{s.badge}</Badge>}
+                    {/* A long name is cut short, never the digits that tell two cards apart */}
+                    <span className="flex gap-1 text-body text-ink">
+                        <span className="truncate">{card.name}</span>
+                        {card.last4 && <span className="shrink-0">••{card.last4}</span>}
                     </span>
-                    <span className={cx("block text-small", s.tone === "bad" ? "text-bad" : "text-ink-3")}>
-                        {s.text}{card.dueDate && card.status !== "NO_BILL" ? ` · ${day(card.dueDate)}` : ""}
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className={cx("text-small", s.tone === "bad" ? "text-bad" : "text-ink-3")}>
+                            {s.text}{card.dueDate && card.status !== "NO_BILL" ? ` · ${day(card.dueDate)}` : ""}
+                        </span>
+                        {s.badge && <Badge tone={s.tone}>{s.badge}</Badge>}
                     </span>
                 </span>
                 <span className="shrink-0 text-right">
@@ -105,7 +109,7 @@ function CardRow({ card, onPaid, onEdit, onDelete }) {
 
             {use != null && (
                 <div className="mt-3 ml-[52px]">
-                    <div className="flex justify-between text-caption text-ink-3 mb-1">
+                    <div className="flex flex-wrap justify-between gap-x-3 text-caption text-ink-3 mb-1">
                         <span>{Math.round(use * 100)}% of {rupees(card.limit)} limit used</span>
                         {use >= 0.3 && <span className="text-warn">Above 30% can lower your score</span>}
                     </div>

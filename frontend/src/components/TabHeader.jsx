@@ -8,7 +8,7 @@ import Header from "./Header";
  * the copilot one tap away. On a phone the chips scroll sideways rather than
  * wrapping into a second row.
  */
-export default function TabHeader({ activeSection, navigateTo, notifications = [] }) {
+export default function TabHeader({ activeSection, navigateTo, notifications = [], alertsStatus }) {
     const guardOn = useSpendGuardEnabled();
     const tab = tabOf(activeSection);
     const sections = tab ? sectionsOf(tab, guardOn) : [];
@@ -40,7 +40,7 @@ export default function TabHeader({ activeSection, navigateTo, notifications = [
                         </button>
                     )}
                     {/* Alerts and account: on every screen, not just Home */}
-                    <Header notifications={notifications} onSettings={() => navigateTo("Settings")} />
+                    <Header notifications={notifications} alertsStatus={alertsStatus} onSettings={() => navigateTo("Settings")} />
                 </div>
             </div>
 

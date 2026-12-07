@@ -14,7 +14,7 @@ const KIND = {
 const RANK = { danger: 0, warning: 1, info: 2, success: 3 };
 const SHOWN = 4;
 
-function SmartNotifications({ notifications, setNotifications }) {
+function SmartNotifications({ notifications, setNotifications, status = "ready" }) {
     const [all, setAll] = useState(false);
 
     // The index is the backend's position in the list it sent, so dismiss by it
@@ -36,7 +36,12 @@ function SmartNotifications({ notifications, setNotifications }) {
         <section aria-label="Alerts" className="max-w-2xl mb-8">
             <SectionHeader title="Alerts" subtitle={items.length ? `${items.length} to look at` : null} />
             <ul className="rounded-card bg-surface border border-line divide-y divide-line">
-                {items.length === 0 && (
+                {items.length === 0 && status !== "ready" && (
+                    <li className="px-4 py-3.5 text-small text-ink-3">
+                        {status === "loading" ? "Checking for alerts…" : "Couldn't load your alerts. Try again in a moment."}
+                    </li>
+                )}
+                {items.length === 0 && status === "ready" && (
                     <li className="flex items-center gap-3 px-4 py-3.5">
                         <IconChip icon={CheckCircle2} tone="good" />
                         <span>

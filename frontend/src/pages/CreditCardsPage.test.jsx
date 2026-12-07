@@ -22,7 +22,8 @@ describe("Credit cards page", () => {
     it("shows what's due, the cost of paying only the minimum, and the paid card", async () => {
         mock.onGet("/cards").reply(200, OVERVIEW);
         render(<CreditCardsPage />);
-        expect(await screen.findByText("HDFC Bank card ••4821")).toBeInTheDocument();
+        expect(await screen.findByText("HDFC Bank card")).toBeInTheDocument();
+        expect(screen.getByText("••4821")).toBeInTheDocument();
         expect(screen.getByText("Due soon")).toBeInTheDocument();
         // the same figure as the bell: 3.5% of what's left after the minimum
         expect(screen.getByText(/leaves ₹17,480, costing about ₹612 a month/)).toBeInTheDocument();

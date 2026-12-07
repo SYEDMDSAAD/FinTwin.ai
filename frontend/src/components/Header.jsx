@@ -51,7 +51,7 @@ function MenuItem({ icon: Icon, onClick, danger, children }) {
     );
 }
 
-function Header({ notifications = [], onSettings }) {
+function Header({ notifications = [], alertsStatus = "ready", onSettings }) {
     const navigate = useNavigate();
     const { isDark, toggleTheme } = useTheme();
     const [open, setOpen] = useState(null); // "alerts" | "account" | null
@@ -107,10 +107,18 @@ function Header({ notifications = [], onSettings }) {
                 <Menu>
                     <div className="px-4 pt-4 pb-2 flex items-baseline justify-between">
                         <p className="text-heading text-ink">Alerts</p>
-                        <p className="text-caption text-ink-3">{count === 1 ? "1 alert" : `${count} alerts`}</p>
+                        {(count > 0 || alertsStatus === "ready") && (
+                            <p className="text-caption text-ink-3">{count === 1 ? "1 alert" : `${count} alerts`}</p>
+                        )}
                     </div>
                     <ul className="max-h-[60vh] overflow-y-auto pb-2">
-                        {count === 0 && <li className="px-4 py-6 text-small text-ink-3 text-center">You're all caught up.</li>}
+                        {count === 0 && (
+                            <li className="px-4 py-6 text-small text-ink-3 text-center">
+                                {alertsStatus === "loading" ? "Checking for alerts…"
+                                    : alertsStatus === "failed" ? "Couldn't load your alerts. Try again in a moment."
+                                    : "You're all caught up."}
+                            </li>
+                        )}
                         {notifications.map((n, i) => {
                             const { icon: Icon, tone } = NOTE[n.type] || NOTE.info;
                             return (

@@ -132,6 +132,8 @@ function Dashboard() {
     const [notifications,
         setNotifications] =
         useState([]);
+    // "loading" | "ready" | "failed": an empty list only means "all caught up" once it has loaded
+    const [alertsStatus, setAlertsStatus] = useState("loading");
 
     const [forecast,
         setForecast] =
@@ -537,10 +539,11 @@ function Dashboard() {
             setNotifications(
                 response.data
             );
+            setAlertsStatus("ready");
 
         } catch {
-
-
+            // A failed refresh keeps the alerts already shown
+            setAlertsStatus((s) => (s === "ready" ? s : "failed"));
         }
     };
 
@@ -1725,7 +1728,7 @@ function Dashboard() {
 
                 <DemoBanner section={activeSection} onOpenGuard={() => navigateTo("Spend Guard")} />
 
-                <TabHeader activeSection={activeSection} navigateTo={navigateTo} notifications={notifications} />
+                <TabHeader activeSection={activeSection} navigateTo={navigateTo} notifications={notifications} alertsStatus={alertsStatus} />
 
                 {activeSection === "Dashboard" && (
                     <HomeOverview
@@ -1946,6 +1949,7 @@ function Dashboard() {
                             notifications
                         }
                         setNotifications={setNotifications}
+                        status={alertsStatus}
                     />
 
                     <AnomalyAlerts
