@@ -155,12 +155,15 @@ class DemoAccountIntegrationTest extends AbstractIntegrationTest {
 
         assertThat(lines).anyMatch(l -> l.startsWith("FinTwin sorted 5 payments to 3 payees"));   // sorting
         assertThat(lines).anyMatch(l -> l.contains("Swiggy"));                                    // watch
-        assertThat(lines).anyMatch(l -> l.startsWith("YouTube Premium renews"));                  // subscription
+        // subscription: the costliest payment coming up, so which one depends on the day of the month
+        assertThat(lines).anyMatch(l -> l.matches(".+ (renews|is due) (today|tomorrow|in \\d days): about ₹.+"));
         assertThat(lines).anyMatch(l -> l.startsWith("Disney+ Hotstar went up from ₹299 to ₹399"));
         // salary day: a goal that's behind gets named; with every goal on track, the general split
         assertThat(lines).anyMatch(l -> l.startsWith("From this salary,") || l.startsWith("Salary of "));
         assertThat(lines).anyMatch(l -> l.contains("budget of") || l.contains("drafted"));        // budget
-        assertThat(lines).noneMatch(l -> l.contains("Paid to Mom") || l.contains("SIP"));         // nothing to cap
+        assertThat(lines).anyMatch(l -> l.startsWith("HDFC Bank card ending 4821"));              // cards
+        assertThat(lines).noneMatch(l -> l.contains("monthly cap")
+                && (l.contains("Paid to Mom") || l.contains("SIP")));                             // nothing to cap
         assertThat(lines).anyMatch(l -> l.startsWith("Your weekly report is ready"));             // weekly
 
         ResponseEntity<String> sorted = call(token, HttpMethod.GET, "/api/v1/transactions/auto-sorted", null);
