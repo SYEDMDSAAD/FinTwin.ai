@@ -276,6 +276,9 @@ public class NudgeAgents {
         }
         for (RecurringMath.Recurrence r : RecurringMath.detectAll(lastYear, today)) {
             if (!r.active()) continue;
+            String category = r.merchant() == null ? null : categoryOf.get(r.merchant().trim().toLowerCase());
+            // Money sent to a person (Mom, a friend) is no subscription: nothing to renew, cancel or call a price rise
+            if (category != null && "people".equalsIgnoreCase(category.trim())) continue;
 
             // Renewing in the next three days: monthly or longer, a fixed price
             if (renewals < 2 && !r.amountVaries() && r.cadenceDays() >= 28 && r.typicalAmount() >= 99
@@ -283,7 +286,6 @@ public class NudgeAgents {
                 long days = ChronoUnit.DAYS.between(today, r.nextChargeDate());
                 if (days >= 0 && days <= 3) {
                     String when = days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days";
-                    String category = r.merchant() == null ? null : categoryOf.get(r.merchant().trim().toLowerCase());
                     out.add(new NotificationDTO("info", isCommitment(r.merchant(), category)
                             ? r.merchant() + " is due " + when + ": about " + rupees(r.typicalAmount())
                               + ". Keep that much in the account so it doesn't bounce."

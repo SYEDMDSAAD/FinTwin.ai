@@ -76,6 +76,21 @@ class NudgeAgentsTest {
     }
 
     @Test
+    void moneySentToAPersonIsNotASubscription() {
+        List<Transaction> due = new ArrayList<>();
+        for (int i = 5; i >= 1; i--) due.add(charge("Paid to Mom", 5000, TODAY.plusDays(1).minusMonths(i)));
+        // Without the category it does look like a renewal, so the category is what stops it
+        assertThat(NudgeAgents.subscriptionNudges(due, TODAY)).isNotEmpty();
+        due.forEach(t -> t.setCategory("People"));
+        assertThat(NudgeAgents.subscriptionNudges(due, TODAY)).isEmpty();
+
+        List<Transaction> more = new ArrayList<>();
+        for (int i = 5; i >= 0; i--) more.add(charge("Paid to Mom", i == 0 ? 6000 : 5000, TODAY.minusDays(3).minusMonths(i)));
+        more.forEach(t -> t.setCategory("People"));
+        assertThat(NudgeAgents.subscriptionNudges(more, TODAY)).isEmpty();
+    }
+
+    @Test
     void commitmentsAreKnownByCategoryOrName() {
         assertThat(NudgeAgents.isCommitment("HDFC LIFE", "Insurance")).isTrue();
         assertThat(NudgeAgents.isCommitment("Landlord", "Rent")).isTrue();
