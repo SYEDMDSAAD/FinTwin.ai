@@ -90,7 +90,7 @@ ops/                Monitoring alert rules
 scripts/            Deployment and local tooling
 ```
 
-Good places to start reading: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/system-flow.md`](docs/system-flow.md), [`docs/identity-service-security-fixes.md`](docs/identity-service-security-fixes.md) and [`docs/backend-financial-logic-fixes.md`](docs/backend-financial-logic-fixes.md).
+Good places to start reading: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/system-flow.md`](docs/system-flow.md), [`docs/identity-service-security-fixes.md`](docs/identity-service-security-fixes.md), [`docs/backend-financial-logic-fixes.md`](docs/backend-financial-logic-fixes.md) and, for how the AI copilot is measured, [`ai-docs/phase-4-gemini-eval.md`](ai-docs/phase-4-gemini-eval.md).
 
 ## Running locally
 
